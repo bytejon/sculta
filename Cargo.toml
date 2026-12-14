@@ -9,6 +9,8 @@ members = [
     "crates/sculta-wasm",
     "crates/sculta-print",
     "crates/sculta-cad",
+    "crates/sculta-art",
+    "crates/sculta-roblox",
 ]
 default-members = [
     "crates/sculta-core",

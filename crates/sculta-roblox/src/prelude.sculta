@@ -1,0 +1,6 @@
+# Roblox prelude for sculta-roblox (evaluated before your script; defines no parts).
+# Model numbers are studs. Sloppy Chefs grid: 4.5-stud tiles, work surface at 2.5.
+tile_size = 4.5
+work_top = 2.5
+def tile(nx=1, ny=1, h=2.5) = box(tile_size * nx, tile_size * ny, h, z0=0)
+def grid(i, j, z=0) = (tile_size * i, tile_size * j, z)

@@ -1,0 +1,21 @@
+[package]
+name = "sculta-roblox"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+license = "GPL-3.0-or-later"
+description = "Opt-in Roblox add-on for Sculta: studs, Roblox limit check, Roblox-ready GLB export (fork add-on)"
+
+[[bin]]
+name = "sculta-roblox"
+path = "src/main.rs"
+
+[dependencies]
+sculta-core = { path = "../sculta-core" }
+sculta-lang = { path = "../sculta-lang" }
+sculta-art = { path = "../sculta-art" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+[lints]
+workspace = true

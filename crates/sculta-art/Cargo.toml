@@ -1,0 +1,13 @@
+[package]
+name = "sculta-art"
+version = "0.1.0"
+edition = "2021"
+rust-version.workspace = true
+license = "GPL-3.0-or-later"
+description = "Opt-in game-art helpers for Sculta: procedural textures, texture baking, signed-distance blends (fork add-on)"
+
+[dependencies]
+sculta-core = { path = "../sculta-core" }
+
+[lints]
+workspace = true

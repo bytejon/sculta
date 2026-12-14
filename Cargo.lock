@@ -33,6 +33,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "sculta-art"
+version = "0.1.0"
+dependencies = [
+ "sculta-core",
+]
+
+[[package]]
 name = "sculta-cad"
 version = "0.1.0"
 dependencies = [
@@ -89,6 +96,17 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror",
+]
+
+[[package]]
+name = "sculta-roblox"
+version = "0.1.0"
+dependencies = [
+ "sculta-art",
+ "sculta-core",
+ "sculta-lang",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
