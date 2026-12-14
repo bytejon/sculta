@@ -7,6 +7,11 @@ license.workspace = true
 
 [dependencies]
 sculta-core = { path = "../sculta-core" }
+sculta-art = { path = "../sculta-art", optional = true }
+
+[features]
+# Procedural texture ops wood(), grain() and noise(). Off by default so the core build is unchanged.
+art = ["dep:sculta-art"]
 
 [dev-dependencies]
 serde_json = "1.0"

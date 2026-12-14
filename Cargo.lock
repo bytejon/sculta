@@ -74,6 +74,7 @@ dependencies = [
 name = "sculta-lang"
 version = "0.4.6"
 dependencies = [
+ "sculta-art",
  "sculta-core",
  "serde_json",
 ]

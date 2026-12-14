@@ -192,6 +192,8 @@ pub fn op_usage_hint(name: &str) -> Option<&'static str> {
         "nurbs" | "bspline" => Some("nurbs([(x,y,z),...], degree=3, segs=32, weights=)"),
         "sweep" => Some("sweep(profile2d, path3d, scale_end=1.0, twist=0.0, closed=false)"),
         "unwrap" | "uv" => Some("unwrap(angle=45, margin=0.01)"),
+        "texture" => Some("texture(\"img.png\", faces=all, scale=1, slot=color|emissive|roughness, uv=project|keep)"),
+        "wood" | "grain" | "noise" => Some("wood|grain|noise(faces=all, scale=1, base=(r,g,b), ring=(r,g,b), contrast=, roughness=, res=512, seed=1; wood: spacing=0.08, dir=x|y, warp=; grain: threads=48; noise: freq=8, octaves=4, kind=\"perlin\"|\"value\")"),
         "tangents" => Some("tangents(mode=\"mikk\"|\"radial\", origin=(x,y,z), axis=z)"),
         "decal_anchor" | "anchor" => Some("decal_anchor(name, size=(w,h[,d]), at=(x,y,z), normal=(0,0,1), up=(0,1,0), mode=)"),
         "vcolor" | "bake_color" => Some("vcolor(color=(r,g,b), low=, high=, axis=z, sun=(x,y,z), shadow=, ambient=0.35, steps=0, ao=0, faces=, multiply=false)"),

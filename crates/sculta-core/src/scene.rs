@@ -593,6 +593,16 @@ impl Scene {
         Ok(names)
     }
 
+    /// Raw bytes of an attached in-memory asset or (if `allow_fs_import`) of a file under the
+    /// allowed import roots, e.g. an image for `texture()`.
+    pub fn read_asset_bytes(&self, path_or_key: &str) -> Result<Vec<u8>, String> {
+        if let Some(bytes) = self.assets.get(path_or_key) {
+            return Ok(bytes.clone());
+        }
+        let path = self.resolve_import_path(path_or_key)?;
+        std::fs::read(&path).map_err(|e| format!("cannot read '{path_or_key}': {e}"))
+    }
+
     /// Load a mesh from attached in-memory assets or (if `allow_fs_import`) from disk.
     pub fn load_asset_mesh(&self, path_or_key: &str) -> Result<PolyMesh, String> {
         self.load_asset_mesh_with_opts(path_or_key, None)

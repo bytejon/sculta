@@ -11,6 +11,8 @@ pub const MAX_TRIS: usize = 20_000;
 pub const MAX_STUDS: f64 = 2_048.0;
 /// Below this thickness (studs) a part is flat on one axis.
 pub const FLAT_STUDS: f64 = 0.001;
+/// Roblox's usual texture size ceiling, in pixels per side.
+pub const MAX_TEXTURE_PX: u32 = 1024;
 
 /// What to check against.
 #[derive(Debug, Clone, Copy)]
@@ -134,8 +136,31 @@ fn check_part(name: &str, mesh: &PolyMesh, k: f64, opts: CheckOptions) -> PartRe
     let textured: Vec<bool> = mesh
         .materials
         .iter()
-        .map(|m| m.base_color_tex.is_some() || m.emissive_tex.is_some())
+        .map(|m| m.base_color_tex.is_some() || m.emissive_tex.is_some() || m.rough_tex.is_some())
         .collect();
+    let mut oversize: Vec<String> = Vec::new();
+    for tex in mesh
+        .materials
+        .iter()
+        .flat_map(|m| [&m.base_color_tex, &m.emissive_tex, &m.rough_tex])
+        .flatten()
+    {
+        if let Some((w, h)) = sculta_art::tex::png::png_size(&tex.data) {
+            let label = format!("'{}' ({w}x{h})", tex.name);
+            if w.max(h) > MAX_TEXTURE_PX && !oversize.contains(&label) {
+                oversize.push(label);
+            }
+        }
+    }
+    if !oversize.is_empty() {
+        issues.push(Issue {
+            level: Level::Warn,
+            message: format!(
+                "texture {} is over Roblox's usual {MAX_TEXTURE_PX} px; Roblox may scale it down",
+                oversize.join(", ")
+            ),
+        });
+    }
     if textured.iter().any(|&t| t) {
         let missing = mesh.faces.iter().any(|f| {
             textured.get(f.mat_id as usize).copied().unwrap_or(false)

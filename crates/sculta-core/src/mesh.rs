@@ -22,6 +22,86 @@ pub struct Texture {
     pub sampler: [u16; 4],
 }
 
+/// Serialized form of a [`Texture`]: the encoded image bytes travel as base64 text.
+#[derive(Serialize, Deserialize)]
+struct TextureRepr {
+    name: String,
+    mime: String,
+    data: String,
+    #[serde(default)]
+    sampler: [u16; 4],
+}
+
+impl Serialize for Texture {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        TextureRepr {
+            name: self.name.clone(),
+            mime: self.mime.to_owned(),
+            data: base64_encode(&self.data),
+            sampler: self.sampler,
+        }
+        .serialize(s)
+    }
+}
+
+impl<'de> Deserialize<'de> for Texture {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        use serde::de::Error;
+        let repr = TextureRepr::deserialize(d)?;
+        let mime = match repr.mime.as_str() {
+            "image/png" => "image/png",
+            "image/jpeg" => "image/jpeg",
+            other => return Err(D::Error::custom(format!("unsupported texture mime '{other}'"))),
+        };
+        let data = base64_decode(&repr.data).ok_or_else(|| D::Error::custom("texture data is not valid base64"))?;
+        Ok(Texture { name: repr.name, mime, data: data.into(), sampler: repr.sampler })
+    }
+}
+
+const B64: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+fn base64_encode(bytes: &[u8]) -> String {
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let n = (u32::from(chunk[0]) << 16)
+            | (u32::from(*chunk.get(1).unwrap_or(&0)) << 8)
+            | u32::from(*chunk.get(2).unwrap_or(&0));
+        for i in 0..4 {
+            if i <= chunk.len() {
+                out.push(char::from(B64[((n >> (18 - 6 * i)) & 63) as usize]));
+            } else {
+                out.push('=');
+            }
+        }
+    }
+    out
+}
+
+fn base64_decode(text: &str) -> Option<Vec<u8>> {
+    let bytes = text.as_bytes();
+    if bytes.len() % 4 != 0 {
+        return None;
+    }
+    let mut out = Vec::with_capacity(bytes.len() / 4 * 3);
+    for (ci, chunk) in bytes.chunks(4).enumerate() {
+        let last = (ci + 1) * 4 == bytes.len();
+        let pad = chunk.iter().rev().take_while(|&&c| c == b'=').count();
+        if pad > 2 || (pad > 0 && !last) {
+            return None;
+        }
+        let mut n = 0u32;
+        for &c in &chunk[..4 - pad] {
+            let v = B64.iter().position(|&b| b == c)? as u32;
+            n = (n << 6) | v;
+        }
+        n <<= 6 * pad as u32;
+        for i in 0..3 - pad {
+            out.push((n >> (16 - 8 * i)) as u8);
+        }
+    }
+    Some(out)
+}
+
 /// An immutable semantic face tag. Clones share one allocation, so copying a mesh does not copy
 /// every face's tag strings. Serialized as a plain string.
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -152,11 +232,16 @@ pub struct Material {
     #[serde(default)]
     pub double_sided: bool,
     /// glTF `baseColorTexture`, sampled with the faces' `uvs` (`TEXCOORD_0`).
-    #[serde(skip)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub base_color_tex: Option<Texture>,
     /// glTF `emissiveTexture`, sampled with the faces' `uvs` (`TEXCOORD_0`).
-    #[serde(skip)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub emissive_tex: Option<Texture>,
+    /// glTF `metallicRoughnessTexture` (G = roughness, B = metallic) for materials with a
+    /// roughness map. It holds absolute roughness, so the export writes `roughnessFactor` 1
+    /// and expects B = 255, which keeps `metallic` as the metal value. Not read back on import.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rough_tex: Option<Texture>,
 }
 
 impl Default for Material {
@@ -173,6 +258,7 @@ impl Default for Material {
             double_sided: false,
             base_color_tex: None,
             emissive_tex: None,
+            rough_tex: None,
         }
     }
 }

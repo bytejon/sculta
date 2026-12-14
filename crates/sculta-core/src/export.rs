@@ -140,6 +140,11 @@ impl<'a> GlbTextures<'a> {
         if let Some(t) = &mat.emissive_tex {
             obj["emissiveTexture"] = serde_json::json!({ "index": self.index(t) });
         }
+        if let Some(t) = &mat.rough_tex {
+            obj["pbrMetallicRoughness"]["metallicRoughnessTexture"] = serde_json::json!({ "index": self.index(t) });
+            // The map holds absolute roughness (and B = 255), so the factors must not rescale it.
+            obj["pbrMetallicRoughness"]["roughnessFactor"] = serde_json::json!(1.0);
+        }
     }
 
     fn index(&mut self, t: &'a Texture) -> usize {
@@ -1338,10 +1343,11 @@ pub(crate) fn write_grouped_scene_glb(
                 textures.attach(&mut obj, mat, !p.uvs.is_empty());
                 // Same factors but different images (or none) must stay separate materials.
                 let key = format!(
-                    "{}:{}:{}",
+                    "{}:{}:{}:{}",
                     gltf_material_dedup_key(mat),
                     obj["pbrMetallicRoughness"]["baseColorTexture"],
-                    obj["emissiveTexture"]
+                    obj["emissiveTexture"],
+                    obj["pbrMetallicRoughness"]["metallicRoughnessTexture"]
                 );
                 let mslot = *mat_dedup.entry(key).or_insert_with(|| {
                     let idx = gltf_materials.len();

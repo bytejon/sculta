@@ -1190,6 +1190,7 @@ pub(crate) fn read_glb_geometry(
                         double_sided,
                         base_color_tex,
                         emissive_tex,
+                        rough_tex: None,
                     });
                     mat_map.insert(mi, (slot, uv_xf));
                     Some((slot, uv_xf))

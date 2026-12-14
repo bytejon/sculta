@@ -16,6 +16,8 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::f64::consts::PI;
 
+mod texture_op;
+
 #[derive(Default)]
 struct ArgNames {
     pos: Vec<Option<String>>,
@@ -848,6 +850,10 @@ const PIPE_OP_NAMES: &[&str] = &[
     "bisect",
     "pivot",
     "group",
+    "texture",
+    "wood",
+    "grain",
+    "noise",
 ];
 
 /// Render commands can look like typos for unrelated functions such as `sin`.
@@ -915,6 +921,11 @@ fn is_bare_selector_kw(id: &str) -> bool {
             | "center"
             | "mid"
             | "max"
+            | "color"
+            | "emissive"
+            | "roughness"
+            | "keep"
+            | "project"
     )
 }
 
@@ -1107,6 +1118,10 @@ fn is_inplace_refinement_op(name: &str) -> bool {
             | "uv"
             | "remesh"
             | "bisect"
+            | "texture"
+            | "wood"
+            | "grain"
+            | "noise"
     )
 }
 
@@ -2761,7 +2776,8 @@ impl<'a> Parser<'a> {
             | "pattern_linear" | "pattern_radial" | "array" | "radial" | "mat" | "material"
             | "color" | "decimate" | "lod" | "smooth" | "flat" | "solidify" | "deform"
             | "unwrap" | "uv" | "tangents" | "decal_anchor" | "anchor" | "vcolor"
-            | "bake_color" | "remesh" | "bisect" | "pivot" => {
+            | "bake_color" | "remesh" | "bisect" | "pivot" | "texture" | "wood" | "grain"
+            | "noise" => {
                 if pos.is_empty() {
                     return Err(format!("{ctx}: requires target mesh as first argument (or use `mesh | {name}(...)`)"));
                 }
@@ -4260,6 +4276,9 @@ impl<'a> Parser<'a> {
                     params.multiply = mv.as_bool(&ctx)?;
                 }
                 sculta_core::ops::op_vcolor(&mesh, &params).map_err(|e| format!("{ctx}: {e}"))
+            }
+            "texture" | "wood" | "grain" | "noise" => {
+                texture_op::apply(self.scene, mesh, op_name, &pos, &kw, &ctx)
             }
             "remesh" => {
                 let vs = kw

@@ -1397,6 +1397,56 @@ fn partition_chart_by_cut(ch: &Chart, axis: usize, cut_val: f64) -> (Vec<usize>,
     (a_faces, b_faces)
 }
 
+/// Planar-project `faces` so image U runs along the longest axis of their bounding box (the way
+/// a plank's grain runs) and V across it, one image repeat per `repeat` model units. Each face
+/// drops its dominant normal axis, so a face facing along the long axis takes the longer of the
+/// other two as U. U is mirrored on faces that would otherwise show the image backwards.
+/// Unlike [`unwrap_lscm`], the result is axis-aligned, scaled, and tiles.
+pub fn project_long_axis(mesh: &mut PolyMesh, faces: &[usize], repeat: f64) -> Result<(), String> {
+    if !(repeat.is_finite() && repeat > 0.0) {
+        return Err(format!("texture repeat size must be a positive number, got {repeat}"));
+    }
+    let mut lo = [f64::INFINITY; 3];
+    let mut hi = [f64::NEG_INFINITY; 3];
+    for &fi in faces {
+        for &vi in &mesh.faces[fi].verts {
+            let p = mesh.verts[vi];
+            for (k, c) in [p.x, p.y, p.z].into_iter().enumerate() {
+                lo[k] = lo[k].min(c);
+                hi[k] = hi[k].max(c);
+            }
+        }
+    }
+    let longer = |a: usize, b: usize| if hi[b] - lo[b] > hi[a] - lo[a] + 1e-9 { b } else { a };
+    let long = longer(longer(0, 1), 2);
+    for &fi in faces {
+        let n = mesh.face_normal(fi);
+        let n = [n.x, n.y, n.z];
+        let drop = (1..3).fold(0, |best, k| if n[k].abs() > n[best].abs() + 1e-9 { k } else { best });
+        let (u, v) = if drop == long {
+            let (a, b) = ((long + 1) % 3, (long + 2) % 3);
+            let u = longer(a.min(b), a.max(b));
+            (u, 3 - long - u)
+        } else {
+            (long, 3 - long - drop)
+        };
+        let cyclic = if v == (u + 1) % 3 { 1.0 } else { -1.0 };
+        let flip = cyclic * n[drop] < 0.0;
+        let uvs = mesh.faces[fi]
+            .verts
+            .iter()
+            .map(|&vi| {
+                let p = mesh.verts[vi];
+                let p = [p.x, p.y, p.z];
+                let pu = if flip { hi[u] - p[u] } else { p[u] - lo[u] };
+                [(pu / repeat) as f32, ((p[v] - lo[v]) / repeat) as f32]
+            })
+            .collect();
+        mesh.faces[fi].uvs = uvs;
+    }
+    Ok(())
+}
+
 /// Unwrap `mesh` using dihedral angle seam segmentation + LSCM + ARAP + rotating-calipers +
 /// multi-strategy MaxRects atlas packing guided by Sculta's 2-stage `int4` decision models.
 /// Writes non-overlapping `[0, 1]^2` UV coordinates directly onto `mesh.faces[fi].uvs`.
